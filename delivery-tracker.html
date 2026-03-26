@@ -1,0 +1,1170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stony Creek Homes — Delivery Tracker</title>
+<style>
+/* ── TOKENS ───────────────────────────────────────── */
+:root {
+  --bg:      #0f172a;
+  --bg2:     #1e293b;
+  --bg3:     #293548;
+  --border:  #334155;
+  --border2: #3f5270;
+  --blue:    #3b82f6;
+  --blue2:   #2563eb;
+  --green:   #10b981;
+  --amber:   #f59e0b;
+  --red:     #ef4444;
+  --purple:  #8b5cf6;
+  --orange:  #f97316;
+  --t1:      #f1f5f9;
+  --t2:      #94a3b8;
+  --t3:      #64748b;
+  --t4:      #475569;
+  --r:       8px;
+  --rsm:     5px;
+  --font:    -apple-system,'Segoe UI',system-ui,sans-serif;
+  --mono:    'SFMono-Regular','Consolas','Courier New',monospace;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--t1);font-family:var(--font);font-size:13px;-webkit-font-smoothing:antialiased}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+
+/* ── LAYOUT ────────────────────────────────────────── */
+#shell{display:grid;grid-template-rows:52px 1fr;grid-template-columns:236px 1fr;height:100vh}
+
+/* ── TOPBAR ────────────────────────────────────────── */
+#topbar{
+  grid-column:1/-1;
+  background:rgba(15,23,42,0.98);
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;
+  padding:0 20px;gap:14px;
+  backdrop-filter:blur(8px);
+  position:relative;z-index:100;
+}
+.tb-logo{display:flex;align-items:center;gap:9px}
+.tb-logomark{
+  width:30px;height:30px;border-radius:7px;
+  background:linear-gradient(135deg,#2563eb,#0ea5e9);
+  display:flex;align-items:center;justify-content:center;
+  font-size:15px;flex-shrink:0;
+  box-shadow:0 0 16px rgba(37,99,235,0.5);
+}
+.tb-name{font-size:14px;font-weight:700;color:var(--t1);letter-spacing:-.3px}
+.tb-name span{color:#60a5fa}
+.tb-divider{width:1px;height:22px;background:var(--border);flex-shrink:0}
+.tb-sub{font-size:11px;color:var(--t3);letter-spacing:.3px;font-weight:500}
+.tb-spacer{flex:1}
+.tb-time{font-size:11px;font-family:var(--mono);color:var(--t3)}
+.tb-time b{color:var(--t2)}
+.sync-btn{
+  display:flex;align-items:center;gap:6px;
+  padding:6px 12px;border:1px solid var(--border);
+  border-radius:var(--rsm);background:var(--bg2);
+  color:var(--t2);font-size:11px;font-weight:500;
+  cursor:pointer;transition:all .15s;font-family:var(--font);
+}
+.sync-btn:hover{border-color:var(--blue);color:var(--t1);background:rgba(59,130,246,.08)}
+.sync-btn.syncing{color:var(--blue);border-color:rgba(59,130,246,.4);pointer-events:none}
+.sync-icon{font-size:12px}
+
+/* ── SIDEBAR ────────────────────────────────────────── */
+#sidebar{
+  background:var(--bg2);
+  border-right:1px solid var(--border);
+  overflow-y:auto;
+  display:flex;flex-direction:column;
+}
+.sb-section{padding:14px 0 6px}
+.sb-label{
+  font-size:9px;font-weight:600;letter-spacing:1.8px;
+  text-transform:uppercase;color:var(--t3);
+  padding:0 14px 8px;
+}
+.sb-site{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:8px 14px;cursor:pointer;
+  border-left:2px solid transparent;
+  transition:all .12s;gap:8px;
+}
+.sb-site:hover{background:rgba(255,255,255,.03);color:var(--t1)}
+.sb-site.active{
+  background:rgba(59,130,246,.08);
+  border-left-color:var(--blue);
+}
+.sb-site-left{display:flex;align-items:center;gap:8px;min-width:0}
+.sb-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.sb-site-name{
+  font-size:12px;color:var(--t2);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.sb-site.active .sb-site-name{color:var(--t1)}
+.sb-count{
+  font-size:10px;font-family:var(--mono);
+  background:var(--bg3);border:1px solid var(--border);
+  border-radius:10px;padding:1px 6px;color:var(--t3);
+  flex-shrink:0;
+}
+.sb-site.active .sb-count{background:rgba(59,130,246,.15);border-color:rgba(59,130,246,.3);color:var(--blue)}
+
+.sb-footer{margin-top:auto;padding:14px;border-top:1px solid var(--border)}
+.sb-footer-stat{
+  display:flex;justify-content:space-between;
+  font-size:11px;padding:4px 0;
+}
+.sb-footer-stat .k{color:var(--t3)}
+.sb-footer-stat .v{color:var(--t2);font-family:var(--mono)}
+
+/* ── MAIN ────────────────────────────────────────── */
+#main{overflow-y:auto;background:var(--bg);padding:20px 24px}
+
+/* ── METRICS ROW ─────────────────────────────────── */
+.metrics-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+.metric-card{
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:var(--r);padding:16px 18px;
+  position:relative;overflow:hidden;
+}
+.metric-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;
+  height:2px;border-radius:var(--r) var(--r) 0 0;
+}
+.metric-card.blue::before{background:linear-gradient(90deg,var(--blue),transparent)}
+.metric-card.green::before{background:linear-gradient(90deg,var(--green),transparent)}
+.metric-card.amber::before{background:linear-gradient(90deg,var(--amber),transparent)}
+.metric-card.red::before{background:linear-gradient(90deg,var(--red),transparent)}
+.mc-label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.8px;color:var(--t3);margin-bottom:8px}
+.mc-val{font-size:26px;font-weight:700;font-family:var(--mono);color:var(--t1);line-height:1;margin-bottom:6px;transition:all .3s}
+.mc-sub{font-size:11px;color:var(--t3);display:flex;align-items:center;gap:4px}
+.mc-sub.up{color:var(--green)}
+.mc-sub.warn{color:var(--amber)}
+.mc-sub.down{color:var(--red)}
+
+/* ── TOOLBAR ─────────────────────────────────────── */
+.toolbar{
+  display:flex;align-items:center;gap:10px;
+  margin-bottom:14px;flex-wrap:wrap;
+}
+.search-wrap{
+  position:relative;flex:1;min-width:200px;max-width:320px;
+}
+.search-wrap .si{
+  position:absolute;left:10px;top:50%;transform:translateY(-50%);
+  color:var(--t3);font-size:13px;pointer-events:none;
+}
+#search-input{
+  width:100%;background:var(--bg2);border:1px solid var(--border);
+  border-radius:var(--rsm);padding:7px 12px 7px 32px;
+  color:var(--t1);font-size:12px;font-family:var(--font);outline:none;
+  transition:border-color .15s;
+}
+#search-input:focus{border-color:var(--blue);box-shadow:0 0 0 2px rgba(59,130,246,.15)}
+#search-input::placeholder{color:var(--t3)}
+.filter-select{
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:var(--rsm);padding:7px 28px 7px 10px;
+  color:var(--t2);font-size:12px;font-family:var(--font);
+  cursor:pointer;outline:none;
+  appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%2364748b'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 8px center;
+}
+.filter-select:focus{border-color:var(--blue)}
+.tb-spacer{flex:1}
+.btn{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:7px 14px;border:none;border-radius:var(--rsm);
+  font-family:var(--font);font-size:12px;font-weight:600;
+  cursor:pointer;transition:all .15s;white-space:nowrap;
+}
+.btn-primary{background:var(--blue);color:#fff}
+.btn-primary:hover{background:var(--blue2);box-shadow:0 4px 14px rgba(59,130,246,.35)}
+.btn-ghost{background:var(--bg2);color:var(--t2);border:1px solid var(--border)}
+.btn-ghost:hover{background:var(--bg3);color:var(--t1)}
+
+/* ── TABLE ───────────────────────────────────────── */
+.table-wrap{
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:var(--r);overflow:hidden;
+}
+.table-header-bar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 16px;border-bottom:1px solid var(--border);
+  background:var(--bg3);
+}
+.th-title{font-size:12px;font-weight:600;color:var(--t2);display:flex;align-items:center;gap:8px}
+.th-count{
+  font-size:10px;font-family:var(--mono);
+  background:rgba(59,130,246,.12);border:1px solid rgba(59,130,246,.2);
+  border-radius:10px;padding:1px 7px;color:var(--blue);
+}
+table{width:100%;border-collapse:collapse}
+thead th{
+  padding:10px 14px;text-align:left;
+  font-size:10px;font-weight:600;letter-spacing:.8px;
+  text-transform:uppercase;color:var(--t3);
+  border-bottom:1px solid var(--border);
+  background:rgba(0,0,0,.15);
+  cursor:pointer;user-select:none;white-space:nowrap;
+}
+thead th:hover{color:var(--t2)}
+thead th.sorted-asc::after{content:' ↑';color:var(--blue)}
+thead th.sorted-desc::after{content:' ↓';color:var(--blue)}
+tbody tr{
+  border-bottom:1px solid rgba(51,65,85,.5);
+  transition:background .1s;
+}
+tbody tr:last-child{border-bottom:none}
+tbody tr:hover{background:rgba(255,255,255,.025)}
+tbody tr.row-highlight{animation:rowFlash 1.2s ease}
+tbody tr.row-delayed{border-left:3px solid var(--amber)}
+tbody tr.row-new{animation:rowNew .8s ease}
+@keyframes rowFlash{0%,100%{background:transparent}30%{background:rgba(16,185,129,.12)}}
+@keyframes rowNew{0%{background:rgba(59,130,246,.15);opacity:0;transform:translateY(-4px)}100%{background:transparent;opacity:1;transform:translateY(0)}}
+td{padding:10px 14px;font-size:12px;color:var(--t2);white-space:nowrap}
+td.order-num{font-family:var(--mono);font-size:11px;color:var(--t1)}
+td.desc{white-space:normal;max-width:200px;color:var(--t1)}
+td.notes-cell{color:var(--t3);font-size:11px;max-width:160px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ── BADGES ──────────────────────────────────────── */
+.badge{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:2px 8px;border-radius:12px;
+  font-size:10px;font-weight:600;font-family:var(--mono);
+  letter-spacing:.2px;white-space:nowrap;
+}
+.badge-vendor-amazon{background:rgba(20,110,180,.2);color:#38bdf8;border:1px solid rgba(20,110,180,.3)}
+.badge-vendor-homedepot{background:rgba(249,115,22,.15);color:#fb923c;border:1px solid rgba(249,115,22,.25)}
+.badge-vendor-lowes{background:rgba(16,185,129,.12);color:#34d399;border:1px solid rgba(16,185,129,.2)}
+.badge-vendor-ferguson{background:rgba(139,92,246,.15);color:#a78bfa;border:1px solid rgba(139,92,246,.25)}
+.badge-vendor-menards{background:rgba(245,158,11,.12);color:#fcd34d;border:1px solid rgba(245,158,11,.2)}
+.badge-vendor-abcsupply{background:rgba(100,116,139,.15);color:#94a3b8;border:1px solid rgba(100,116,139,.25)}
+.badge-vendor-clickup{background:rgba(139,92,246,.2);color:#c4b5fd;border:1px solid rgba(139,92,246,.3)}
+.badge-vendor-sheets{background:rgba(16,185,129,.2);color:#6ee7b7;border:1px solid rgba(16,185,129,.3)}
+
+.status-badge{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:3px 9px;border-radius:4px;
+  font-size:10px;font-weight:600;
+  cursor:pointer;transition:all .15s;
+  position:relative;
+}
+.s-pending  {background:rgba(100,116,139,.15);color:#94a3b8;border:1px solid rgba(100,116,139,.25)}
+.s-transit  {background:rgba(59,130,246,.12); color:#60a5fa;border:1px solid rgba(59,130,246,.2)}
+.s-delivered{background:rgba(16,185,129,.12); color:#34d399;border:1px solid rgba(16,185,129,.2)}
+.s-delayed  {background:rgba(245,158,11,.12); color:#fbbf24;border:1px solid rgba(245,158,11,.2)}
+.s-cancelled{background:rgba(239,68,68,.1);   color:#f87171;border:1px solid rgba(239,68,68,.2)}
+
+/* Status dropdown */
+.status-dropdown{
+  position:absolute;top:calc(100% + 4px);left:0;z-index:200;
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:var(--rsm);overflow:hidden;
+  box-shadow:0 8px 24px rgba(0,0,0,.4);
+  min-width:130px;
+}
+.sd-item{
+  padding:8px 12px;font-size:11px;cursor:pointer;
+  display:flex;align-items:center;gap:6px;
+  transition:background .1s;
+}
+.sd-item:hover{background:var(--bg3)}
+
+/* Row actions */
+.row-actions{display:flex;align-items:center;gap:4px}
+.row-btn{
+  padding:4px 8px;border:1px solid var(--border);
+  border-radius:4px;background:transparent;
+  color:var(--t3);font-size:10px;cursor:pointer;
+  transition:all .12s;font-family:var(--font);
+}
+.row-btn:hover{background:var(--bg3);color:var(--t1);border-color:var(--border2)}
+.row-btn.del-btn:hover{border-color:rgba(16,185,129,.4);color:var(--green)}
+.row-btn.delay-btn:hover{border-color:rgba(245,158,11,.4);color:var(--amber)}
+
+/* ── PAGINATION ──────────────────────────────────── */
+.pagination{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:10px 16px;border-top:1px solid var(--border);
+  background:var(--bg3);
+}
+.pg-info{font-size:11px;color:var(--t3);font-family:var(--mono)}
+.pg-buttons{display:flex;gap:4px}
+.pg-btn{
+  padding:4px 10px;border:1px solid var(--border);
+  border-radius:4px;background:transparent;
+  color:var(--t2);font-size:11px;cursor:pointer;
+  transition:all .12s;font-family:var(--font);
+}
+.pg-btn:hover{background:var(--bg2);color:var(--t1)}
+.pg-btn.active{background:var(--blue);border-color:var(--blue);color:#fff}
+.pg-btn:disabled{opacity:.35;cursor:not-allowed}
+
+/* ── MODAL ───────────────────────────────────────── */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.6);
+  backdrop-filter:blur(4px);z-index:500;
+  display:flex;align-items:center;justify-content:center;
+  opacity:0;pointer-events:none;transition:opacity .2s;
+}
+.modal-overlay.open{opacity:1;pointer-events:all}
+.modal{
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:12px;width:520px;max-width:95vw;
+  box-shadow:0 20px 60px rgba(0,0,0,.6);
+  transform:translateY(12px);transition:transform .2s;
+}
+.modal-overlay.open .modal{transform:translateY(0)}
+.modal-head{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:18px 20px;border-bottom:1px solid var(--border);
+}
+.modal-title{font-size:15px;font-weight:700;color:var(--t1)}
+.modal-close{
+  background:none;border:none;color:var(--t3);
+  font-size:18px;cursor:pointer;padding:2px 6px;
+  border-radius:4px;transition:all .12s;
+}
+.modal-close:hover{background:var(--bg3);color:var(--t1)}
+.modal-body{padding:20px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.form-row.full{grid-template-columns:1fr}
+.form-field label{
+  display:block;font-size:10px;font-weight:600;
+  letter-spacing:.8px;text-transform:uppercase;
+  color:var(--t3);margin-bottom:5px;
+}
+.form-field input,.form-field select,.form-field textarea{
+  width:100%;background:var(--bg);border:1px solid var(--border);
+  border-radius:var(--rsm);padding:8px 10px;
+  color:var(--t1);font-family:var(--font);font-size:12px;outline:none;
+  transition:border-color .15s;
+}
+.form-field input:focus,.form-field select:focus,.form-field textarea:focus{
+  border-color:var(--blue);box-shadow:0 0 0 2px rgba(59,130,246,.1);
+}
+.form-field textarea{resize:vertical;min-height:64px}
+.form-field .error-msg{font-size:10px;color:var(--red);margin-top:3px;display:none}
+.form-field.has-error input,.form-field.has-error select{border-color:var(--red)}
+.form-field.has-error .error-msg{display:block}
+.modal-foot{
+  display:flex;justify-content:flex-end;gap:8px;
+  padding:14px 20px;border-top:1px solid var(--border);
+}
+
+/* ── TOAST ───────────────────────────────────────── */
+#toast-container{
+  position:fixed;bottom:20px;right:20px;z-index:1000;
+  display:flex;flex-direction:column;gap:8px;
+}
+.toast{
+  padding:10px 16px;border-radius:var(--r);
+  font-size:12px;font-weight:500;
+  display:flex;align-items:center;gap:8px;
+  animation:toastIn .3s ease;
+  min-width:260px;max-width:360px;
+  box-shadow:0 8px 24px rgba(0,0,0,.4);
+}
+.toast.success{background:#064e3b;border:1px solid rgba(16,185,129,.3);color:#6ee7b7}
+.toast.info   {background:#1e3a5f;border:1px solid rgba(59,130,246,.3); color:#93c5fd}
+.toast.warn   {background:#78350f;border:1px solid rgba(245,158,11,.3); color:#fde68a}
+@keyframes toastIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
+@keyframes toastOut{from{opacity:1;transform:translateX(0)}to{opacity:0;transform:translateX(20px)}}
+
+/* ── SPINNER ─────────────────────────────────────── */
+.spinner{
+  display:inline-block;width:11px;height:11px;
+  border:2px solid rgba(59,130,246,.3);
+  border-top-color:var(--blue);border-radius:50%;
+  animation:spin .6s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── EMPTY STATE ─────────────────────────────────── */
+.empty-state{
+  text-align:center;padding:48px 20px;
+}
+.empty-state .ei{font-size:36px;margin-bottom:10px;opacity:.4}
+.empty-state p{color:var(--t3);font-size:12px}
+</style>
+</head>
+<body>
+
+<div id="shell">
+
+<!-- ══════════ TOPBAR ══════════ -->
+<header id="topbar">
+  <div class="tb-logo">
+    <div class="tb-logomark">🏗</div>
+    <div class="tb-name">Stony Creek <span>Homes</span></div>
+  </div>
+  <div class="tb-divider"></div>
+  <span class="tb-sub">DELIVERY TRACKER</span>
+  <div class="tb-spacer"></div>
+  <div class="tb-time">Last sync: <b id="last-sync">just now</b></div>
+  <button class="sync-btn" id="btn-clickup" onclick="syncSource('clickup')">
+    <span class="sync-icon">⚡</span> Sync ClickUp
+  </button>
+  <button class="sync-btn" id="btn-sheets" onclick="syncSource('sheets')">
+    <span class="sync-icon">📊</span> Sync Sheets
+  </button>
+  <button class="btn btn-primary" onclick="openModal()">+ Add Delivery</button>
+</header>
+
+<!-- ══════════ SIDEBAR ══════════ -->
+<nav id="sidebar">
+  <div class="sb-section">
+    <div class="sb-label">Job Sites</div>
+    <div class="sb-site active" data-site="all" onclick="filterSite('all',this)">
+      <div class="sb-site-left">
+        <div class="sb-dot" style="background:var(--blue);box-shadow:0 0 6px var(--blue)"></div>
+        <span class="sb-site-name">All Sites</span>
+      </div>
+      <span class="sb-count" id="sc-all">0</span>
+    </div>
+    <div class="sb-site" data-site="847 Maple Creek Drive" onclick="filterSite('847 Maple Creek Drive',this)">
+      <div class="sb-site-left">
+        <div class="sb-dot" style="background:var(--green)"></div>
+        <span class="sb-site-name">847 Maple Creek Dr</span>
+      </div>
+      <span class="sb-count" id="sc-0">0</span>
+    </div>
+    <div class="sb-site" data-site="1203 Ridgewood Lane" onclick="filterSite('1203 Ridgewood Lane',this)">
+      <div class="sb-site-left">
+        <div class="sb-dot" style="background:var(--amber)"></div>
+        <span class="sb-site-name">1203 Ridgewood Ln</span>
+      </div>
+      <span class="sb-count" id="sc-1">0</span>
+    </div>
+    <div class="sb-site" data-site="524 Birchwood Court" onclick="filterSite('524 Birchwood Court',this)">
+      <div class="sb-site-left">
+        <div class="sb-dot" style="background:var(--purple)"></div>
+        <span class="sb-site-name">524 Birchwood Ct</span>
+      </div>
+      <span class="sb-count" id="sc-2">0</span>
+    </div>
+    <div class="sb-site" data-site="2891 Stonebridge Way" onclick="filterSite('2891 Stonebridge Way',this)">
+      <div class="sb-site-left">
+        <div class="sb-dot" style="background:var(--orange)"></div>
+        <span class="sb-site-name">2891 Stonebridge Way</span>
+      </div>
+      <span class="sb-count" id="sc-3">0</span>
+    </div>
+    <div class="sb-site" data-site="416 Elmwood Terrace" onclick="filterSite('416 Elmwood Terrace',this)">
+      <div class="sb-site-left">
+        <div class="sb-dot" style="background:var(--red)"></div>
+        <span class="sb-site-name">416 Elmwood Terrace</span>
+      </div>
+      <span class="sb-count" id="sc-4">0</span>
+    </div>
+  </div>
+
+  <div class="sb-footer">
+    <div class="sb-footer-stat"><span class="k">Total deliveries</span><span class="v" id="sf-total">0</span></div>
+    <div class="sb-footer-stat"><span class="k">Pending</span><span class="v" id="sf-pending">0</span></div>
+    <div class="sb-footer-stat"><span class="k">Delayed</span><span class="v" style="color:var(--amber)" id="sf-delayed">0</span></div>
+    <div class="sb-footer-stat"><span class="k">Delivered</span><span class="v" style="color:var(--green)" id="sf-delivered">0</span></div>
+  </div>
+</nav>
+
+<!-- ══════════ MAIN ══════════ -->
+<main id="main">
+
+  <!-- Metrics -->
+  <div class="metrics-row">
+    <div class="metric-card blue">
+      <div class="mc-label">Total This Week</div>
+      <div class="mc-val" id="m-total">0</div>
+      <div class="mc-sub">All vendors · all sites</div>
+    </div>
+    <div class="metric-card amber">
+      <div class="mc-label">Pending / In Transit</div>
+      <div class="mc-val" id="m-active">0</div>
+      <div class="mc-sub warn" id="m-active-sub">awaiting delivery</div>
+    </div>
+    <div class="metric-card red">
+      <div class="mc-label">Delayed</div>
+      <div class="mc-val" id="m-delayed">0</div>
+      <div class="mc-sub down" id="m-delayed-sub">need attention</div>
+    </div>
+    <div class="metric-card green">
+      <div class="mc-label">Delivered</div>
+      <div class="mc-val" id="m-delivered">0</div>
+      <div class="mc-sub up" id="m-delivered-pct">0% completion</div>
+    </div>
+  </div>
+
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <div class="search-wrap">
+      <span class="si">🔍</span>
+      <input type="text" id="search-input" placeholder="Search orders, items, vendors…" oninput="handleSearch()">
+    </div>
+    <select class="filter-select" id="filter-vendor" onchange="applyFilters()">
+      <option value="">All Vendors</option>
+      <option value="Amazon">Amazon</option>
+      <option value="Home Depot">Home Depot</option>
+      <option value="Lowe's">Lowe's</option>
+      <option value="Ferguson">Ferguson</option>
+      <option value="Menards">Menards</option>
+      <option value="ABC Supply">ABC Supply</option>
+    </select>
+    <select class="filter-select" id="filter-status" onchange="applyFilters()">
+      <option value="">All Statuses</option>
+      <option value="Pending">Pending</option>
+      <option value="In Transit">In Transit</option>
+      <option value="Delivered">Delivered</option>
+      <option value="Delayed">Delayed</option>
+      <option value="Cancelled">Cancelled</option>
+    </select>
+    <div class="tb-spacer"></div>
+    <button class="btn btn-ghost" onclick="exportCSV()">↓ Export CSV</button>
+  </div>
+
+  <!-- Table -->
+  <div class="table-wrap">
+    <div class="table-header-bar">
+      <div class="th-title">
+        📦 Deliveries
+        <span class="th-count" id="table-count">0 records</span>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-ghost" style="padding:5px 10px;font-size:11px" onclick="markAllDelivered()">✓ Mark All Delivered</button>
+      </div>
+    </div>
+    <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr>
+            <th onclick="sortBy('orderNum')">Order #</th>
+            <th onclick="sortBy('vendor')">Vendor</th>
+            <th onclick="sortBy('description')">Item Description</th>
+            <th onclick="sortBy('site')">Job Site</th>
+            <th onclick="sortBy('ordered')">Ordered</th>
+            <th onclick="sortBy('expected')">Expected</th>
+            <th onclick="sortBy('status')">Status</th>
+            <th>Notes</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <div class="pagination" id="pagination"></div>
+  </div>
+</main>
+</div>
+
+<!-- ══════════ MODAL ══════════ -->
+<div class="modal-overlay" id="modal" onclick="handleOverlayClick(event)">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title">Add New Delivery</div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-field" id="ff-vendor">
+          <label>Vendor *</label>
+          <select id="f-vendor">
+            <option value="">Select vendor…</option>
+            <option>Amazon</option>
+            <option>Home Depot</option>
+            <option>Lowe's</option>
+            <option>Ferguson</option>
+            <option>Menards</option>
+            <option>ABC Supply</option>
+          </select>
+          <div class="error-msg">Required</div>
+        </div>
+        <div class="form-field" id="ff-order">
+          <label>Order Number *</label>
+          <input type="text" id="f-order" placeholder="e.g. AMZ-2024-00001">
+          <div class="error-msg">Required</div>
+        </div>
+      </div>
+      <div class="form-row full">
+        <div class="form-field" id="ff-desc">
+          <label>Item Description *</label>
+          <input type="text" id="f-desc" placeholder="e.g. 2x4 Lumber — 200 units">
+          <div class="error-msg">Required</div>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-field" id="ff-site">
+          <label>Job Site *</label>
+          <select id="f-site">
+            <option value="">Select site…</option>
+            <option>847 Maple Creek Drive</option>
+            <option>1203 Ridgewood Lane</option>
+            <option>524 Birchwood Court</option>
+            <option>2891 Stonebridge Way</option>
+            <option>416 Elmwood Terrace</option>
+          </select>
+          <div class="error-msg">Required</div>
+        </div>
+        <div class="form-field">
+          <label>Status</label>
+          <select id="f-status">
+            <option value="Pending">Pending</option>
+            <option value="In Transit">In Transit</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label>Order Date</label>
+          <input type="date" id="f-ordered">
+        </div>
+        <div class="form-field">
+          <label>Expected Delivery</label>
+          <input type="date" id="f-expected">
+        </div>
+      </div>
+      <div class="form-row full">
+        <div class="form-field">
+          <label>Notes</label>
+          <textarea id="f-notes" placeholder="Optional notes…"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveDelivery()">Add Delivery</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div id="toast-container"></div>
+
+<script>
+/* ══════════════════════════════════════════════
+   DATA
+══════════════════════════════════════════════ */
+const SITES = [
+  '847 Maple Creek Drive',
+  '1203 Ridgewood Lane',
+  '524 Birchwood Court',
+  '2891 Stonebridge Way',
+  '416 Elmwood Terrace'
+];
+
+const VENDORS = ['Amazon','Home Depot',"Lowe's",'Ferguson','Menards','ABC Supply'];
+const STATUSES = ['Pending','In Transit','Delivered','Delayed','Cancelled'];
+
+let deliveries = [
+  {id:1, orderNum:'AMZ-2024-88421', vendor:'Amazon',     description:'HVAC Filter Set (12-pack)',           site:SITES[0], ordered:'2024-03-10', expected:'2024-03-14', status:'Delivered', notes:'Left at garage'},
+  {id:2, orderNum:'HD-ORDER-554821',vendor:'Home Depot', description:'2×4 Lumber — 200 units',              site:SITES[0], ordered:'2024-03-11', expected:'2024-03-16', status:'In Transit', notes:''},
+  {id:3, orderNum:'LWS-2024-33102', vendor:"Lowe's",     description:'Hardwood Flooring — 800 sq ft',       site:SITES[1], ordered:'2024-03-09', expected:'2024-03-15', status:'Delayed',    notes:'Supplier backorder'},
+  {id:4, orderNum:'FRG-20240312',   vendor:'Ferguson',   description:'Kohler Kitchen Faucet K-596',          site:SITES[2], ordered:'2024-03-12', expected:'2024-03-18', status:'Pending',   notes:''},
+  {id:5, orderNum:'AMZ-2024-88529', vendor:'Amazon',     description:'LED Recessed Lighting — 24 units',     site:SITES[1], ordered:'2024-03-08', expected:'2024-03-13', status:'Delivered', notes:''},
+  {id:6, orderNum:'HD-ORDER-555012',vendor:'Home Depot', description:'Drywall Sheets 4×8 — 60 sheets',       site:SITES[3], ordered:'2024-03-13', expected:'2024-03-19', status:'Pending',   notes:'Need forklift unload'},
+  {id:7, orderNum:'LWS-2024-33290', vendor:"Lowe's",     description:'Interior Paint — Swiss Coffee (15 gal)',site:SITES[0], ordered:'2024-03-10', expected:'2024-03-14', status:'Delivered', notes:''},
+  {id:8, orderNum:'MEN-2024-10421', vendor:'Menards',    description:'Concrete Mix 80lb bags — 40 units',    site:SITES[4], ordered:'2024-03-11', expected:'2024-03-16', status:'In Transit', notes:''},
+  {id:9, orderNum:'AMZ-2024-88803', vendor:'Amazon',     description:'Smart Thermostat Nest Gen 4',          site:SITES[2], ordered:'2024-03-12', expected:'2024-03-15', status:'In Transit', notes:'Signature required'},
+  {id:10,orderNum:'ABC-2024-00271', vendor:'ABC Supply', description:'Roof Shingles Architectural — 25 sq',  site:SITES[3], ordered:'2024-03-07', expected:'2024-03-12', status:'Delayed',    notes:'Delivery truck issue'},
+  {id:11,orderNum:'HD-ORDER-555288',vendor:'Home Depot', description:'Bathroom Vanity 48" — 2 units',        site:SITES[1], ordered:'2024-03-14', expected:'2024-03-21', status:'Pending',   notes:''},
+  {id:12,orderNum:'FRG-20240315',   vendor:'Ferguson',   description:'PEX Plumbing Kit A — full rough-in',   site:SITES[4], ordered:'2024-03-15', expected:'2024-03-22', status:'Pending',   notes:'Critical path item'},
+  {id:13,orderNum:'LWS-2024-33401', vendor:"Lowe's",     description:'Cabinet Set — Shaker White 10-piece',  site:SITES[2], ordered:'2024-03-13', expected:'2024-03-20', status:'In Transit', notes:''},
+  {id:14,orderNum:'AMZ-2024-89001', vendor:'Amazon',     description:'Door Hardware Set — Brushed Nickel',   site:SITES[0], ordered:'2024-03-14', expected:'2024-03-17', status:'Delivered', notes:''},
+  {id:15,orderNum:'MEN-2024-10502', vendor:'Menards',    description:'Window Trim Set — 12 windows',         site:SITES[1], ordered:'2024-03-12', expected:'2024-03-18', status:'Delayed',    notes:'Wrong size sent'},
+  {id:16,orderNum:'HD-ORDER-555410',vendor:'Home Depot', description:'Garage Door Opener LiftMaster 84501',  site:SITES[3], ordered:'2024-03-15', expected:'2024-03-22', status:'Pending',   notes:''},
+  {id:17,orderNum:'ABC-2024-00301', vendor:'ABC Supply', description:'OSB Sheathing 4×8 — 80 sheets',        site:SITES[4], ordered:'2024-03-10', expected:'2024-03-15', status:'Delivered', notes:''},
+  {id:18,orderNum:'AMZ-2024-89220', vendor:'Amazon',     description:'Insulation Batts R-19 — 10 rolls',     site:SITES[2], ordered:'2024-03-15', expected:'2024-03-19', status:'In Transit', notes:''},
+  {id:19,orderNum:'FRG-20240317',   vendor:'Ferguson',   description:'Water Heater 50-gal Rheem Pro',        site:SITES[0], ordered:'2024-03-17', expected:'2024-03-24', status:'Pending',   notes:'Inspect on arrival'},
+  {id:20,orderNum:'LWS-2024-33512', vendor:"Lowe's",     description:'Exterior Door — Fiberglass 3/0×6/8',   site:SITES[1], ordered:'2024-03-16', expected:'2024-03-23', status:'Pending',   notes:''},
+  {id:21,orderNum:'HD-ORDER-555580',vendor:'Home Depot', description:'Tile Flooring — Porcelain 12×24 400sf',site:SITES[2], ordered:'2024-03-16', expected:'2024-03-20', status:'In Transit', notes:''},
+  {id:22,orderNum:'MEN-2024-10590', vendor:'Menards',    description:'Deck Boards Composite — 240 LF',       site:SITES[3], ordered:'2024-03-14', expected:'2024-03-20', status:'Delivered', notes:''},
+  {id:23,orderNum:'AMZ-2024-89400', vendor:'Amazon',     description:'Ceiling Fan 52" Hunter — 4 units',     site:SITES[4], ordered:'2024-03-17', expected:'2024-03-21', status:'Pending',   notes:''},
+  {id:24,orderNum:'ABC-2024-00342', vendor:'ABC Supply', description:'Flashing Kit — 200 LF copper',         site:SITES[0], ordered:'2024-03-15', expected:'2024-03-19', status:'Delivered', notes:''},
+];
+
+let nextId = deliveries.length + 1;
+
+/* ══════════════════════════════════════════════
+   STATE
+══════════════════════════════════════════════ */
+const state = {
+  siteFilter: 'all',
+  search: '',
+  vendorFilter: '',
+  statusFilter: '',
+  sortCol: 'expected',
+  sortDir: 'asc',
+  page: 1,
+  pageSize: 10,
+  openDropdown: null
+};
+
+/* ══════════════════════════════════════════════
+   UTILS
+══════════════════════════════════════════════ */
+function fmtDate(d) {
+  if (!d) return '—';
+  const dt = new Date(d + 'T12:00:00');
+  return dt.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+}
+function today() {
+  return new Date().toISOString().slice(0,10);
+}
+function addDays(n) {
+  const d = new Date(); d.setDate(d.getDate()+n);
+  return d.toISOString().slice(0,10);
+}
+function vendorKey(v) {
+  return v.toLowerCase().replace(/[^a-z]/g,'');
+}
+function statusKey(s) {
+  return s.toLowerCase().replace(' ','');
+}
+const STATUS_CLASS = {
+  'Pending':'s-pending','In Transit':'s-transit',
+  'Delivered':'s-delivered','Delayed':'s-delayed','Cancelled':'s-cancelled'
+};
+
+/* ══════════════════════════════════════════════
+   FILTER & SORT
+══════════════════════════════════════════════ */
+function getFiltered() {
+  let rows = [...deliveries];
+  if (state.siteFilter !== 'all')
+    rows = rows.filter(r => r.site === state.siteFilter);
+  if (state.vendorFilter)
+    rows = rows.filter(r => r.vendor === state.vendorFilter);
+  if (state.statusFilter)
+    rows = rows.filter(r => r.status === state.statusFilter);
+  if (state.search) {
+    const q = state.search.toLowerCase();
+    rows = rows.filter(r =>
+      r.orderNum.toLowerCase().includes(q) ||
+      r.vendor.toLowerCase().includes(q) ||
+      r.description.toLowerCase().includes(q) ||
+      r.site.toLowerCase().includes(q) ||
+      r.status.toLowerCase().includes(q) ||
+      (r.notes||'').toLowerCase().includes(q)
+    );
+  }
+  // sort
+  rows.sort((a,b) => {
+    let av = a[state.sortCol]||'', bv = b[state.sortCol]||'';
+    if (typeof av === 'string') av = av.toLowerCase(), bv = bv.toLowerCase();
+    if (av < bv) return state.sortDir==='asc'?-1:1;
+    if (av > bv) return state.sortDir==='asc'?1:-1;
+    return 0;
+  });
+  return rows;
+}
+
+/* ══════════════════════════════════════════════
+   RENDER
+══════════════════════════════════════════════ */
+function render() {
+  updateMetrics();
+  updateSidebar();
+  renderTable();
+}
+
+function updateMetrics() {
+  const all = deliveries;
+  const total = all.length;
+  const active = all.filter(r=>r.status==='Pending'||r.status==='In Transit').length;
+  const delayed = all.filter(r=>r.status==='Delayed').length;
+  const delivered = all.filter(r=>r.status==='Delivered').length;
+  const pct = total ? Math.round(delivered/total*100) : 0;
+
+  animateNum('m-total', total);
+  animateNum('m-active', active);
+  animateNum('m-delayed', delayed);
+  animateNum('m-delivered', delivered);
+
+  document.getElementById('m-delivered-pct').textContent = pct + '% completion rate';
+  document.getElementById('m-delayed-sub').textContent = delayed > 0 ? delayed + ' need attention' : 'on track';
+  document.getElementById('m-active-sub').textContent = active + ' awaiting delivery';
+}
+
+function animateNum(id, val) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (el.textContent == val) return;
+  el.style.transform = 'translateY(-3px)';
+  el.style.opacity = '0.5';
+  setTimeout(() => {
+    el.textContent = val;
+    el.style.transform = '';
+    el.style.opacity = '1';
+  }, 150);
+}
+
+function updateSidebar() {
+  const all = deliveries;
+  document.getElementById('sc-all').textContent = all.length;
+  SITES.forEach((site,i) => {
+    const el = document.getElementById('sc-'+i);
+    if (el) el.textContent = all.filter(r=>r.site===site).length;
+  });
+  document.getElementById('sf-total').textContent = all.length;
+  document.getElementById('sf-pending').textContent = all.filter(r=>r.status==='Pending').length;
+  document.getElementById('sf-delayed').textContent = all.filter(r=>r.status==='Delayed').length;
+  document.getElementById('sf-delivered').textContent = all.filter(r=>r.status==='Delivered').length;
+}
+
+function renderTable() {
+  const filtered = getFiltered();
+  const total = filtered.length;
+  const totalPages = Math.max(1, Math.ceil(total / state.pageSize));
+  if (state.page > totalPages) state.page = totalPages;
+  const start = (state.page-1)*state.pageSize;
+  const pageRows = filtered.slice(start, start+state.pageSize);
+
+  document.getElementById('table-count').textContent = total + ' record' + (total!==1?'s':'');
+
+  const tbody = document.getElementById('tbody');
+  if (!pageRows.length) {
+    tbody.innerHTML = `<tr><td colspan="9"><div class="empty-state"><div class="ei">📦</div><p>No deliveries match your filters.</p></div></td></tr>`;
+  } else {
+    tbody.innerHTML = pageRows.map(row => buildRow(row)).join('');
+  }
+
+  // Update sort headers
+  document.querySelectorAll('thead th').forEach(th => {
+    th.classList.remove('sorted-asc','sorted-desc');
+    const col = th.getAttribute('onclick')?.match(/sortBy\('(\w+)'\)/)?.[1];
+    if (col===state.sortCol) th.classList.add(state.sortDir==='asc'?'sorted-asc':'sorted-desc');
+  });
+
+  renderPagination(total, totalPages);
+}
+
+function buildRow(row) {
+  const vk = vendorKey(row.vendor);
+  const sc = STATUS_CLASS[row.status]||'s-pending';
+  const delayed = row.status==='Delayed';
+  const delivered = row.status==='Delivered';
+  return `
+  <tr id="row-${row.id}" class="${delayed?'row-delayed':''}" data-id="${row.id}">
+    <td class="order-num">${row.orderNum}</td>
+    <td><span class="badge badge-vendor-${vk}">${row.vendor}</span></td>
+    <td class="desc">${row.description}</td>
+    <td style="color:var(--t2);font-size:11px">${row.site.split(',')[0]}</td>
+    <td style="color:var(--t3);font-size:11px">${fmtDate(row.ordered)}</td>
+    <td style="font-size:11px;color:${isOverdue(row)?'var(--red)':'var(--t2)'}">${fmtDate(row.expected)}</td>
+    <td style="position:relative">
+      <span class="status-badge ${sc}" onclick="toggleStatusDrop(event,${row.id})">
+        ${row.status}
+      </span>
+    </td>
+    <td class="notes-cell" title="${row.notes||''}">${row.notes||'<span style="color:var(--t4)">—</span>'}</td>
+    <td>
+      <div class="row-actions">
+        ${!delivered?`<button class="row-btn del-btn" onclick="markDelivered(${row.id})">✓ Delivered</button>`:''}
+        ${row.status!=='Delayed'&&!delivered?`<button class="row-btn delay-btn" onclick="markDelayed(${row.id})">⚠ Delay</button>`:''}
+        <button class="row-btn" onclick="deleteRow(${row.id})" style="color:var(--t3)" onmouseenter="this.style.color='var(--red)'" onmouseleave="this.style.color='var(--t3)'">✕</button>
+      </div>
+    </td>
+  </tr>`;
+}
+
+function isOverdue(row) {
+  if (row.status==='Delivered'||row.status==='Cancelled') return false;
+  return row.expected && row.expected < today();
+}
+
+function renderPagination(total, totalPages) {
+  const pg = document.getElementById('pagination');
+  const start = (state.page-1)*state.pageSize+1;
+  const end = Math.min(state.page*state.pageSize, total);
+  let btns = '';
+  for (let i=1; i<=totalPages; i++) {
+    btns += `<button class="pg-btn${i===state.page?' active':''}" onclick="goPage(${i})">${i}</button>`;
+  }
+  pg.innerHTML = `
+    <span class="pg-info">${total?`${start}–${end} of ${total}`:'0 records'}</span>
+    <div class="pg-buttons">
+      <button class="pg-btn" onclick="goPage(${state.page-1})" ${state.page<=1?'disabled':''}>←</button>
+      ${btns}
+      <button class="pg-btn" onclick="goPage(${state.page+1})" ${state.page>=totalPages?'disabled':''}>→</button>
+    </div>`;
+}
+
+/* ══════════════════════════════════════════════
+   STATUS DROPDOWN
+══════════════════════════════════════════════ */
+function toggleStatusDrop(e, id) {
+  e.stopPropagation();
+  // Close any open
+  document.querySelectorAll('.status-dropdown').forEach(d=>d.remove());
+  if (state.openDropdown === id) { state.openDropdown = null; return; }
+  state.openDropdown = id;
+  const badge = e.currentTarget;
+  const dd = document.createElement('div');
+  dd.className = 'status-dropdown';
+  dd.innerHTML = STATUSES.map(s => {
+    const sc = STATUS_CLASS[s]||'s-pending';
+    return `<div class="sd-item" onclick="setStatus(${id},'${s}')">
+      <span class="status-badge ${sc}" style="pointer-events:none">${s}</span>
+    </div>`;
+  }).join('');
+  badge.appendChild(dd);
+}
+
+document.addEventListener('click', () => {
+  document.querySelectorAll('.status-dropdown').forEach(d=>d.remove());
+  state.openDropdown = null;
+});
+
+function setStatus(id, status) {
+  const row = deliveries.find(r=>r.id===id);
+  if (!row) return;
+  row.status = status;
+  document.querySelectorAll('.status-dropdown').forEach(d=>d.remove());
+  render();
+  toast(status==='Delivered'?'success':'info',
+    status==='Delivered'?`✓ Marked delivered: ${row.orderNum}`:`Status updated → ${status}`);
+}
+
+/* ══════════════════════════════════════════════
+   ACTIONS
+══════════════════════════════════════════════ */
+function markDelivered(id) {
+  const row = deliveries.find(r=>r.id===id);
+  if (!row) return;
+  row.status = 'Delivered';
+  render();
+  const tr = document.getElementById('row-'+id);
+  if (tr) tr.classList.add('row-highlight');
+  toast('success', `✓ Delivered: ${row.orderNum} — ${row.description.slice(0,40)}`);
+}
+
+function markDelayed(id) {
+  const row = deliveries.find(r=>r.id===id);
+  if (!row) return;
+  row.status = 'Delayed';
+  render();
+  toast('warn', `⚠ Flagged as delayed: ${row.orderNum}`);
+}
+
+function deleteRow(id) {
+  deliveries = deliveries.filter(r=>r.id!==id);
+  render();
+}
+
+function markAllDelivered() {
+  const visible = getFiltered().filter(r=>r.status!=='Delivered'&&r.status!=='Cancelled');
+  if (!visible.length) { toast('info','No pending deliveries to mark'); return; }
+  visible.forEach(r => {
+    const d = deliveries.find(x=>x.id===r.id);
+    if (d) d.status='Delivered';
+  });
+  render();
+  toast('success', `✓ Marked ${visible.length} deliveries as delivered`);
+}
+
+/* ══════════════════════════════════════════════
+   FILTERS / SORT / PAGINATION
+══════════════════════════════════════════════ */
+function filterSite(site, el) {
+  document.querySelectorAll('.sb-site').forEach(s=>s.classList.remove('active'));
+  el.classList.add('active');
+  state.siteFilter = site;
+  state.page = 1;
+  render();
+}
+
+let searchTimer;
+function handleSearch() {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    state.search = document.getElementById('search-input').value;
+    state.page = 1;
+    render();
+  }, 200);
+}
+
+function applyFilters() {
+  state.vendorFilter = document.getElementById('filter-vendor').value;
+  state.statusFilter = document.getElementById('filter-status').value;
+  state.page = 1;
+  render();
+}
+
+function sortBy(col) {
+  if (state.sortCol === col) {
+    state.sortDir = state.sortDir==='asc'?'desc':'asc';
+  } else {
+    state.sortCol = col;
+    state.sortDir = 'asc';
+  }
+  render();
+}
+
+function goPage(p) {
+  const filtered = getFiltered();
+  const max = Math.ceil(filtered.length/state.pageSize);
+  state.page = Math.max(1,Math.min(p,max));
+  render();
+}
+
+/* ══════════════════════════════════════════════
+   MODAL
+══════════════════════════════════════════════ */
+function openModal() {
+  document.getElementById('f-ordered').value = today();
+  document.getElementById('f-expected').value = addDays(7);
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal() {
+  document.getElementById('modal').classList.remove('open');
+  clearModalErrors();
+}
+function handleOverlayClick(e) {
+  if (e.target===document.getElementById('modal')) closeModal();
+}
+function clearModalErrors() {
+  ['ff-vendor','ff-order','ff-desc','ff-site'].forEach(id=>{
+    document.getElementById(id)?.classList.remove('has-error');
+  });
+}
+
+function saveDelivery() {
+  clearModalErrors();
+  const vendor   = document.getElementById('f-vendor').value;
+  const orderNum = document.getElementById('f-order').value.trim();
+  const desc     = document.getElementById('f-desc').value.trim();
+  const site     = document.getElementById('f-site').value;
+  let valid = true;
+  if (!vendor)   { document.getElementById('ff-vendor').classList.add('has-error'); valid=false; }
+  if (!orderNum) { document.getElementById('ff-order').classList.add('has-error');  valid=false; }
+  if (!desc)     { document.getElementById('ff-desc').classList.add('has-error');   valid=false; }
+  if (!site)     { document.getElementById('ff-site').classList.add('has-error');   valid=false; }
+  if (!valid) return;
+
+  const newRow = {
+    id: nextId++,
+    orderNum, vendor, description: desc, site,
+    ordered:  document.getElementById('f-ordered').value,
+    expected: document.getElementById('f-expected').value,
+    status:   document.getElementById('f-status').value,
+    notes:    document.getElementById('f-notes').value.trim()
+  };
+  deliveries.unshift(newRow);
+  state.page = 1;
+  closeModal();
+  render();
+
+  // Highlight new row briefly
+  setTimeout(() => {
+    const tr = document.getElementById('row-'+newRow.id);
+    if (tr) tr.classList.add('row-new');
+  }, 50);
+  toast('success', `✓ Added: ${orderNum} — ${desc.slice(0,40)}`);
+
+  // Reset form
+  ['f-vendor','f-order','f-desc','f-site','f-notes'].forEach(id=>{
+    const el=document.getElementById(id); if(el) el.value='';
+  });
+  document.getElementById('f-status').value='Pending';
+}
+
+/* ══════════════════════════════════════════════
+   SYNC SIMULATION
+══════════════════════════════════════════════ */
+function syncSource(source) {
+  const btn = document.getElementById('btn-'+source);
+  btn.classList.add('syncing');
+  btn.innerHTML = `<span class="spinner"></span> Syncing…`;
+
+  setTimeout(() => {
+    const newItems = source==='clickup' ? [
+      {orderNum:'CLK-'+Math.floor(Math.random()*90000+10000), vendor:'Home Depot', description:'Subfloor OSB 3/4" — 40 sheets', site:SITES[Math.floor(Math.random()*SITES.length)], status:'Pending', notes:'From ClickUp task #48821'},
+      {orderNum:'CLK-'+Math.floor(Math.random()*90000+10000), vendor:'Menards',    description:'Exterior Door Handle Set — 3 units',site:SITES[Math.floor(Math.random()*SITES.length)], status:'In Transit', notes:'From ClickUp task #48830'},
+    ] : [
+      {orderNum:'SHT-'+Math.floor(Math.random()*90000+10000), vendor:"Lowe's",   description:'Crown Molding MDF — 200 LF',       site:SITES[Math.floor(Math.random()*SITES.length)], status:'Pending',    notes:'Pulled from Deliveries_Master'},
+      {orderNum:'SHT-'+Math.floor(Math.random()*90000+10000), vendor:'Ferguson', description:'Shower Valve Trim Kit — 2 units',   site:SITES[Math.floor(Math.random()*SITES.length)], status:'In Transit', notes:'Pulled from Deliveries_Master'},
+      {orderNum:'SHT-'+Math.floor(Math.random()*90000+10000), vendor:'Amazon',   description:'Cabinet Hardware Brushed Brass 40pk',site:SITES[Math.floor(Math.random()*SITES.length)], status:'Pending',   notes:'Pulled from Deliveries_Master'},
+    ];
+
+    newItems.forEach(item => {
+      deliveries.unshift({
+        id: nextId++,
+        ordered: today(),
+        expected: addDays(7),
+        ...item
+      });
+    });
+
+    state.page = 1;
+    render();
+
+    btn.classList.remove('syncing');
+    btn.innerHTML = source==='clickup'
+      ? '<span class="sync-icon">⚡</span> Sync ClickUp'
+      : '<span class="sync-icon">📊</span> Sync Sheets';
+
+    const label = source==='clickup'
+      ? `Synced ${newItems.length} new deliveries from ClickUp`
+      : `Synced from Sheet: Deliveries_Master_2024 (${newItems.length} rows)`;
+    toast('success', label);
+
+    document.getElementById('last-sync').textContent = 'just now';
+  }, 1600);
+}
+
+/* ══════════════════════════════════════════════
+   AUTO-UPDATER — every 12s one in-transit → delivered
+══════════════════════════════════════════════ */
+setInterval(() => {
+  const candidates = deliveries.filter(r=>r.status==='In Transit');
+  if (!candidates.length) return;
+  const pick = candidates[Math.floor(Math.random()*candidates.length)];
+  pick.status = 'Delivered';
+  render();
+  toast('info', `📦 Auto-updated: ${pick.orderNum} → Delivered`);
+}, 12000);
+
+/* ══════════════════════════════════════════════
+   EXPORT CSV
+══════════════════════════════════════════════ */
+function exportCSV() {
+  const rows = getFiltered();
+  const headers = ['Order #','Vendor','Description','Job Site','Ordered','Expected','Status','Notes'];
+  const lines = [headers.join(','), ...rows.map(r =>
+    [r.orderNum, r.vendor, `"${r.description}"`, `"${r.site}"`, r.ordered, r.expected, r.status, `"${r.notes||''}"`].join(',')
+  )];
+  const blob = new Blob([lines.join('\n')], {type:'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'deliveries_export.csv';
+  a.click();
+  toast('success', `Exported ${rows.length} rows to CSV`);
+}
+
+/* ══════════════════════════════════════════════
+   TOAST
+══════════════════════════════════════════════ */
+function toast(type, msg) {
+  const icons = {success:'✓',info:'ℹ',warn:'⚠'};
+  const container = document.getElementById('toast-container');
+  const div = document.createElement('div');
+  div.className = 'toast ' + type;
+  div.innerHTML = `<span>${icons[type]||'ℹ'}</span><span>${msg}</span>`;
+  container.appendChild(div);
+  setTimeout(() => {
+    div.style.animation = 'toastOut .3s ease forwards';
+    setTimeout(() => div.remove(), 300);
+  }, 3500);
+}
+
+/* ══════════════════════════════════════════════
+   INIT
+══════════════════════════════════════════════ */
+render();
+toast('info', 'Delivery Tracker loaded — 24 deliveries across 5 job sites');
+</script>
+</body>
+</html>
